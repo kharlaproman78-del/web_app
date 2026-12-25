@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STOR DIARY — Личный дневник</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0f131a;
+      --card: #181e29;
+      --card-2: #202837;
+      --text: #eef2f8;
+      --muted: #9aa7bd;
+      --accent: #4f8cff;
+      --ok: #2ecc71;
+      --warn: #f1c40f;
+      --err: #ff5c5c;
+      --border: rgba(255,255,255,0.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .app { max-width: 540px; margin: 0 auto; }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    h1 { font-size: 20px; margin: 0; }
+    .badge {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--card-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .tab {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: transparent;
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .label { font-size: 12px; color: var(--muted); margin-bottom: 6px; display: block; }
+    select, input[type="text"], input[type="file"] {
+      width: 100%;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+    .quarters {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .q-btn {
+      padding: 9px 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .q-btn.active { background: var(--accent); border-color: transparent; }
+    .grades-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .g-btn {
+      padding: 12px 0;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .g-btn.active { background: var(--ok); color: #08150d; border-color: transparent; }
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      border: 0;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn.secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); margin-top: 8px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .chip {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 13px;
+    }
+    .preview-img {
+      width: 100%;
+      max-height: 240px;
+      object-fit: cover;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      display: none;
+    }
+    .status-box {
+      font-size: 13px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--card-2);
+      color: var(--muted);
+      margin-top: 10px;
+      white-space: pre-line;
+    }
+    .row { display: flex; gap: 8px; }
+    .row > * { flex: 1; }
+    .hint { font-size: 12px; color: var(--muted); line-height: 1.4; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <h1>STOR DIARY</h1>
+      <span class="badge" id="userBadge">гость</span>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="grades">Оценки 1–10</button>
+      <button class="tab" data-tab="proof">Заявка (фото)</button>
+      <button class="tab" data-tab="subjects">Предметы</button>
+    </div>
+
+    <!-- ВКЛАДКА 1: ВЫСТАВЛЕНИЕ ОЦЕНОК -->
+    <div class="panel active" id="tab-grades">
+      <div class="card">
+        <span class="label">Четверть (нужно одобренное фото)</span>
+        <div class="quarters" id="qGrades">
+          <button class="q-btn active" data-q="1">1 четв.</button>
+          <button class="q-btn" data-q="2">2 четв.</button>
+          <button class="q-btn" data-q="3">3 четв.</button>
+          <button class="q-btn" data-q="4">4 четв.</button>
+        </div>
+
+        <label class="label" for="subjectSelect">Предмет</label>
+        <select id="subjectSelect"></select>
+
+        <span class="label">Выберите оценки (1–10)</span>
+        <div class="grades-grid" id="gradesGrid"></div>
+
+        <div class="chips" id="selectedChips"></div>
+
+        <button class="btn" id="submitGradesBtn">Отправить оценки</button>
+        <button class="btn secondary" id="clearGradesBtn">Очистить выбор</button>
+      </div>
+    </div>
+
+    <!-- ВКЛАДКА 2: ЗАЯВКА НА ПРОВЕРКУ ФОТО -->
+    <div class="panel" id="tab-proof">
+      <div class="card">
+        <span class="label">Четверть для проверки</span>
+        <div class="quarters" id="qProof">
+          <button class="q-btn active" data-q="1">1 четв.</button>
+          <button class="q-btn" data-q="2">2 четв.</button>
+          <button class="q-btn" data-q="3">3 четв.</button>
+          <button class="q-btn" data-q="4">4 четв.</button>
+        </div>
+
+        <label class="label" for="photoInput">Фото дневника / тетради</label>
+        <input type="file" id="photoInput" accept="image/*" />
+        <img id="photoPreview" class="preview-img" alt="Предпросмотр" />
+
+        <label class="label" for="photoComment">Комментарий (необязательно)</label>
+        <input type="text" id="photoComment" placeholder="Например: оценки за контрольные" />
+
+        <button class="btn" id="sendProofBtn">Отправить заявку админу</button>
+        <div class="hint" style="margin-top: 8px;">
+          Фото и заявка уйдут администратору на ручную проверку. После одобрения бот откроет выставление оценок.
+        </div>
+      </div>
+    </div>
+
+    <!-- ВКЛАДКА 3: ПРЕДМЕТЫ -->
+    <div class="panel" id="tab-subjects">
+      <div class="card">
+        <label class="label" for="newSubjectInput">Новый предмет</label>
+        <div class="row">
+          <input type="text" id="newSubjectInput" placeholder="Например: Алгебра" style="margin-bottom:0;" />
+          <button class="btn" id="addSubjectBtn" style="width:auto; padding:0 18px;">Добавить</button>
+        </div>
+        <div class="chips" id="subjectsList" style="margin-top:12px;"></div>
+      </div>
+    </div>
+
+    <div class="status-box" id="statusBox">Готово к работе.</div>
+  </div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      const u = tg.initDataUnsafe && tg.initDataUnsafe.user;
+      if (u) {
+        document.getElementById("userBadge").textContent = u.username ? "@" + u.username : ("ID " + u.id);
+      }
+    }
+
+    const STORAGE_KEY = "stor_diary_subjects_v1";
+    let subjects = JSON.parse(localStorage.getItem(STORAGE_KEY) || '["Математика","Русский язык","Физика"]');
+    let currentGradeQuarter = 1;
+    let currentProofQuarter = 1;
+    let selectedGrades = [];
+    let photoBase64 = "";
+    let photoMime = "image/jpeg";
+
+    const statusBox = document.getElementById("statusBox");
+    const setStatus = (msg) => { statusBox.textContent = msg; };
+
+    // Вкладки
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // Кнопки четвертей
+    function bindQuarters(containerId, setter) {
+      document.querySelectorAll(`#${containerId} .q-btn`).forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(`#${containerId} .q-btn`).forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          setter(Number(btn.dataset.q));
+        });
+      });
+    }
+    bindQuarters("qGrades", q => currentGradeQuarter = q);
+    bindQuarters("qProof", q => currentProofQuarter = q);
+
+    // Предметы
+    function renderSubjects() {
+      const sel = document.getElementById("subjectSelect");
+      const chips = document.getElementById("subjectsList");
+      sel.innerHTML = "";
+      chips.innerHTML = "";
+      subjects.forEach(s => {
+        const opt = document.createElement("option");
+        opt.value = s;
+        opt.textContent = s;
+        sel.appendChild(opt);
+
+        const ch = document.createElement("span");
+        ch.className = "chip";
+        ch.textContent = s;
+        chips.appendChild(ch);
+      });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(subjects));
+    }
+
+    document.getElementById("addSubjectBtn").addEventListener("click", () => {
+      const inp = document.getElementById("newSubjectInput");
+      const name = inp.value.trim();
+      if (!name) return;
+      if (!subjects.includes(name)) {
+        subjects.push(name);
+        renderSubjects();
+        setStatus("Добавлен предмет: " + name);
+      }
+      inp.value = "";
+    });
+
+    // Кнопки оценок 1-10
+    const gradesGrid = document.getElementById("gradesGrid");
+    for (let g = 1; g <= 10; g++) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "g-btn";
+      btn.textContent = String(g);
+      btn.addEventListener("click", () => {
+        selectedGrades.push(g);
+        renderSelectedChips();
+      });
+      gradesGrid.appendChild(btn);
+    }
+
+    function renderSelectedChips() {
+      const wrap = document.getElementById("selectedChips");
+      wrap.innerHTML = "";
+      selectedGrades.forEach((g, idx) => {
+        const ch = document.createElement("span");
+        ch.className = "chip";
+        ch.textContent = g + " ✕";
+        ch.style.cursor = "pointer";
+        ch.addEventListener("click", () => {
+          selectedGrades.splice(idx, 1);
+          renderSelectedChips();
+        });
+        wrap.appendChild(ch);
+      });
+    }
+
+    document.getElementById("clearGradesBtn").addEventListener("click", () => {
+      selectedGrades = [];
+      renderSelectedChips();
+    });
+
+    function sendToBot(payload) {
+      const raw = JSON.stringify(payload);
+      if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
+        tg.sendData(raw);
+      } else {
+        setStatus("Открыто вне Telegram. Payload готов:\n" + raw.slice(0, 300));
+      }
+    }
+
+    document.getElementById("submitGradesBtn").addEventListener("click", () => {
+      const subject = document.getElementById("subjectSelect").value;
+      if (!subject) return setStatus("Сначала добавьте предмет.");
+      if (!selectedGrades.length) return setStatus("Выберите хотя бы одну оценку (1–10).");
+      sendToBot({
+        action: "submit_grades",
+        quarter: currentGradeQuarter,
+        subject,
+        grades: selectedGrades,
+        subjects
+      });
+    });
+
+    // Фото для заявки
+    document.getElementById("photoInput").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      photoMime = file.type || "image/jpeg";
+      const reader = new FileReader();
+      reader.onload = () => {
+        const res = String(reader.result || "");
+        const img = document.getElementById("photoPreview");
+        img.src = res;
+        img.style.display = "block";
+        const comma = res.indexOf(",");
+        photoBase64 = comma >= 0 ? res.slice(comma + 1) : res;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("sendProofBtn").addEventListener("click", () => {
+      if (!photoBase64) return setStatus("Сначала выберите фото дневника.");
+      const comment = document.getElementById("photoComment").value.trim();
+      sendToBot({
+        action: "submit_proof",
+        quarter: currentProofQuarter,
+        comment,
+        mime_type: photoMime,
+        photo_base64: photoBase64,
+        subjects
+      });
+    });
+
+    renderSubjects();
+  </script>
+</body>
+</html>
